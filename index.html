@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="My Planner">
+<title>My Planner</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap');
+
+  :root {
+    --bg: #0f0f0f;
+    --surface: #1a1a1a;
+    --surface2: #222222;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.14);
+    --text: #f0f0f0;
+    --muted: #888;
+    --dim: #555;
+    --purple: #a78bfa;
+    --purple-bg: rgba(167,139,250,0.12);
+    --teal: #34d399;
+    --teal-bg: rgba(52,211,153,0.12);
+    --coral: #fb923c;
+    --coral-bg: rgba(251,146,60,0.12);
+    --amber: #fbbf24;
+    --amber-bg: rgba(251,191,36,0.12);
+    --pink: #f472b6;
+    --pink-bg: rgba(244,114,182,0.12);
+    --blue: #60a5fa;
+    --blue-bg: rgba(96,165,250,0.12);
+    --green: #86efac;
+    --green-bg: rgba(134,239,172,0.12);
+    --gray-bg: rgba(255,255,255,0.06);
+    --radius: 12px;
+    --radius-sm: 8px;
+    --tab-h: 60px;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bot: env(safe-area-inset-bottom, 0px);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding-top: var(--safe-top);
+  }
+
+  /* TOP BAR */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 20px 10px;
+    border-bottom: 0.5px solid var(--border);
+    flex-shrink: 0;
+  }
+  .topbar-title { font-size: 18px; font-weight: 600; letter-spacing: -0.3px; }
+  .topbar-date { font-size: 12px; color: var(--muted); font-family: 'DM Mono', monospace; }
+  .reset-btn {
+    font-size: 12px;
+    font-family: 'DM Sans', sans-serif;
+    color: var(--coral);
+    background: var(--coral-bg);
+    border: 0.5px solid rgba(251,146,60,0.3);
+    border-radius: 20px;
+    padding: 6px 12px;
+    cursor: pointer;
+    font-weight: 500;
+    transition: opacity 0.15s;
+  }
+  .reset-btn:active { opacity: 0.7; }
+
+  /* CONTENT */
+  .content {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 0 16px 16px;
+  }
+
+  /* TAB BAR */
+  .tabbar {
+    display: flex;
+    border-top: 0.5px solid var(--border);
+    flex-shrink: 0;
+    padding-bottom: var(--safe-bot);
+    background: var(--bg);
+  }
+  .tab-btn {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 8px 4px;
+    cursor: pointer;
+    color: var(--dim);
+    font-size: 10px;
+    font-weight: 500;
+    transition: color 0.15s;
+    min-height: var(--tab-h);
+  }
+  .tab-btn.active { color: var(--purple); }
+  .tab-btn svg { width: 20px; height: 20px; }
+
+  /* PAGE */
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* SECTION */
+  .section { margin-top: 16px; }
+  .section-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--dim);
+    margin-bottom: 8px;
+    padding-left: 2px;
+  }
+
+  /* CARD */
+  .card {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+
+  /* CHECKLIST ROWS */
+  .check-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 14px;
+    border-bottom: 0.5px solid var(--border);
+    cursor: pointer;
+    transition: background 0.1s;
+    user-select: none;
+  }
+  .check-row:last-child { border-bottom: none; }
+  .check-row:active { background: var(--surface2); }
+  .check-row.done { opacity: 0.45; }
+
+  .cb-circle {
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    border: 1.5px solid var(--border2);
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s;
+  }
+  .check-row.done .cb-circle {
+    background: var(--purple);
+    border-color: var(--purple);
+  }
+  .cb-circle svg { display: none; width: 12px; height: 12px; }
+  .check-row.done .cb-circle svg { display: block; }
+
+  .check-text { flex: 1; font-size: 14px; font-weight: 400; line-height: 1.3; }
+  .check-row.done .check-text { text-decoration: line-through; }
+
+  .tag {
+    font-size: 10px;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 20px;
+    letter-spacing: 0.04em;
+    flex-shrink: 0;
+  }
+  .tag-teal { background: var(--teal-bg); color: var(--teal); }
+  .tag-purple { background: var(--purple-bg); color: var(--purple); }
+  .tag-coral { background: var(--coral-bg); color: var(--coral); }
+  .tag-amber { background: var(--amber-bg); color: var(--amber); }
+  .tag-pink { background: var(--pink-bg); color: var(--pink); }
+  .tag-blue { background: var(--blue-bg); color: var(--blue); }
+  .tag-gray { background: var(--gray-bg); color: var(--muted); }
+  .tag-green { background: var(--green-bg); color: var(--green); }
+
+  /* CLEANING ROTATION */
+  .clean-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 6px;
+    padding: 12px;
+  }
+  .clean-item {
+    aspect-ratio: 1;
+    border-radius: var(--radius-sm);
+    border: 0.5px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    text-align: center;
+    font-size: 9px;
+    font-weight: 500;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.15s;
+    line-height: 1.2;
+    padding: 2px;
+  }
+  .clean-item.today { border-color: var(--purple); color: var(--purple); background: var(--purple-bg); }
+  .clean-item.done { background: var(--teal-bg); border-color: var(--teal); color: var(--teal); }
+
+  /* HABIT TRACKER */
+  .habit-table { width: 100%; border-collapse: collapse; }
+  .habit-table th {
+    font-size: 10px; color: var(--dim); font-weight: 500;
+    padding: 10px 0 8px; text-align: center; font-family: 'DM Mono', monospace;
+  }
+  .habit-table td { padding: 4px 0; vertical-align: middle; }
+  .habit-name-cell { font-size: 12px; color: var(--muted); padding-left: 14px !important; padding-right: 6px !important; }
+  .habit-dot-cell { text-align: center; }
+  .habit-dot {
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    border: 1px solid var(--border2);
+    margin: 0 auto;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .habit-dot.on-p { background: var(--purple); border-color: var(--purple); }
+  .habit-dot.on-t { background: var(--teal); border-color: var(--teal); }
+  .habit-dot.on-c { background: var(--coral); border-color: var(--coral); }
+  .habit-dot.on-a { background: var(--amber); border-color: var(--amber); }
+  .habit-dot.on-pk { background: var(--pink); border-color: var(--pink); }
+  .habit-dot.on-b { background: var(--blue); border-color: var(--blue); }
+  .habit-dot.on-g { background: var(--green); border-color: var(--green); }
+
+  /* WEEKLY TASKS */
+  .weekly-tasks-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 13px 14px;
+    border-bottom: 0.5px solid var(--border);
+    cursor: pointer;
+    transition: background 0.1s;
+    user-select: none;
+  }
+  .weekly-tasks-row:last-child { border-bottom: none; }
+  .weekly-tasks-row:active { background: var(--surface2); }
+  .weekly-tasks-row.done { opacity: 0.45; }
+  .weekly-tasks-row.done .check-text { text-decoration: line-through; }
+
+  /* PROJECT PROGRESS */
+  .proj-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px 14px;
+    border-bottom: 0.5px solid var(--border);
+  }
+  .proj-row:last-child { border-bottom: none; }
+  .proj-name { font-size: 13px; color: var(--text); min-width: 88px; }
+  .bar-wrap { flex: 1; height: 6px; background: var(--surface2); border-radius: 3px; overflow: hidden; }
+  .bar-fill { height: 6px; border-radius: 3px; transition: width 0.2s; }
+  .proj-pct { font-size: 12px; color: var(--muted); font-family: 'DM Mono', monospace; min-width: 34px; text-align: right; }
+  input[type=range] {
+    -webkit-appearance: none; appearance: none;
+    width: 52px; height: 4px; border-radius: 2px;
+    background: var(--surface2); outline: none;
+    cursor: pointer;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 16px; height: 16px; border-radius: 50%;
+    background: var(--purple); cursor: pointer;
+  }
+
+  /* GARAGE PHASES */
+  .phase-card {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 10px;
+    overflow: hidden;
+  }
+  .phase-header {
+    display: flex; align-items: center; gap: 10px;
+    padding: 14px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .phase-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .phase-title { font-size: 14px; font-weight: 500; flex: 1; }
+  .phase-period { font-size: 11px; padding: 3px 9px; border-radius: 20px; flex-shrink: 0; }
+  .phase-chevron { color: var(--dim); font-size: 14px; transition: transform 0.2s; flex-shrink: 0; }
+  .phase-card.open .phase-chevron { transform: rotate(90deg); }
+  .phase-tasks { display: none; border-top: 0.5px solid var(--border); }
+  .phase-card.open .phase-tasks { display: block; }
+  .phase-row {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 11px 14px;
+    border-bottom: 0.5px solid var(--border);
+    cursor: pointer;
+    transition: background 0.1s;
+    user-select: none;
+  }
+  .phase-row:last-child { border-bottom: none; }
+  .phase-row:active { background: var(--surface2); }
+  .phase-row.done { opacity: 0.4; }
+  .phase-row.done .phase-text { text-decoration: line-through; }
+  .phase-text { font-size: 13px; line-height: 1.4; flex: 1; padding-top: 1px; }
+
+  /* STATS */
+  .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .stat-card {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+  }
+  .stat-val { font-size: 24px; font-weight: 600; letter-spacing: -0.5px; }
+  .stat-lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  /* RESET MODAL */
+  .modal-bg {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 100;
+    align-items: flex-end;
+    justify-content: center;
+    padding-bottom: calc(var(--safe-bot) + 8px);
+  }
+  .modal-bg.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border: 0.5px solid var(--border2);
+    border-radius: 20px;
+    padding: 24px 20px;
+    width: calc(100% - 32px);
+    max-width: 400px;
+  }
+  .modal h3 { font-size: 17px; font-weight: 600; margin-bottom: 6px; }
+  .modal p { font-size: 14px; color: var(--muted); margin-bottom: 20px; line-height: 1.5; }
+  .modal-btns { display: flex; flex-direction: column; gap: 8px; }
+  .modal-btn {
+    width: 100%; padding: 14px;
+    border-radius: var(--radius);
+    font-size: 15px; font-weight: 500;
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer; border: none;
+    transition: opacity 0.15s;
+  }
+  .modal-btn:active { opacity: 0.8; }
+  .btn-danger { background: var(--coral); color: #fff; }
+  .btn-cancel { background: var(--surface2); color: var(--text); }
+
+  /* ZONE BANNER */
+  .zone-banner {
+    background: var(--green-bg);
+    border: 0.5px solid rgba(134,239,172,0.2);
+    border-radius: var(--radius-sm);
+    padding: 10px 14px;
+    font-size: 12px;
+    color: var(--green);
+    margin-bottom: 4px;
+    letter-spacing: 0.02em;
+  }
+
+  /* SCROLLBAR HIDDEN */
+  .content::-webkit-scrollbar { display: none; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div>
+    <div class="topbar-title">My Planner</div>
+    <div class="topbar-date" id="topbar-date"></div>
+  </div>
+  <button class="reset-btn" onclick="openReset()">Reset day</button>
+</div>
+
+<div class="content" id="content">
+
+  <!-- DAILY PAGE -->
+  <div class="page active" id="page-daily">
+
+    <div class="section">
+      <div class="section-label">Morning routine</div>
+      <div class="card" id="morning-card">
+        <div class="check-row" onclick="tog(this)"><div class="cb-circle"><svg viewBox="0 0 12 12" fill="none"><polyline points="2,6 5,9 10,3" stroke="white" stroke-width="1.8"/></svg></div><div class="check-text">Brush teeth</div><span class="tag tag-teal">AM</span></div>
+        <div class="check-row" onclick="tog(this)"><div class="cb-circle"><svg viewBox="0 0 12 12" fill="none"><polyline points="2,6 5,9 10,3" stroke="white" stroke-width="1.8"/></svg></div><div class="check-text">Mouthwash</div><span class="tag tag-teal">AM</span></div>
+        <div class="check-row" onclick="tog(this)"><div class="cb-circle"><svg viewBox="0 0 12 12" fill="none"><polyline points="2,6 5,9 10,3" stroke="white" stroke-width="1.8"/></svg></div><div class="check-text">Floss</div><span class="tag tag-teal">AM</span></div>
+        <div class="check-row" onclick="tog(this)"><div class="cb-circle"><svg viewBox="0 0 12 12" fill="none"><polyline points="2,6 5,9 10,3" stroke="white" stroke-width="1.8"/></svg></div><div class="check-text">Skincare</div><span class="tag tag-teal">AM</span></div>
+        <div class="check-row" onclick="tog(this)"><div class="cb-circle"><svg viewBox="0 0 12 12" fill="none"><polyline points="2,6 5,9 10,3" stroke="white" stroke-width="1.8"/></svg></div><div class="check-text">Smoothie</div><span class="tag tag-teal">AM</span></div>
+        <div class="check-row" onclick="tog(this)"><div class="cb-circle"><svg viewBox="0 0 12 12" fill="none"><polyline points="2,6 5,9 10,3" stroke="white" stroke-width="1.8"/></svg></div><div class="check-text">Workout</div><span class="tag tag-purple">fitness</span></div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-label">Today's clean — tap done</div>
+      <div class="card">
+        <div class="clean-grid" id="daily-clean-grid"></div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-label">Daily tasks</div>
+      <div class="card" id="daily-tasks-card">
+        <div class="check-row" onclick="tog(this)"><div class="cb-circle"><svg viewBox="0 0 12 12" fill="none"><polyline points="2,6 5,9 10,3" stroke="white" stroke-width="1.8"/></svg></div><div class="check-text">Read emails</div><span class="tag tag-gray">work</span></div>
+        <div class="check-row" onclick="tog(this)"><div class="cb-circle"><svg viewBox="0 0 12 12" fill="none"><polyline points="2,6 5,9 10,3" stroke="white" stroke-width="1.8"/></svg></div><div class="check-text">Drink 1 Yeti of water</div><span class="tag tag-blue">health</span></div>
+        <div class="check-row" onclick="tog(this)"><div class="cb-circle"><svg viewBox="0 0 12 12" fill="none"><polyline points="2,6 5,9 10,3" stroke="white" stroke-width="1.8"/></svg></div><div class="check-text">Guitar practice</div><span class="tag tag-coral">creative</span></div>
+        <div class="check-row" onclick="tog(this)"><div class="cb-circle"><svg viewBox="0 0 12 12" fill="none"><polyline points="2,6 5,9 10,3" stroke="white" stroke-width="1.8"/></svg></div><div class="check-text">Read 10 pages</div><span class="tag tag-pink">reading</span></div>
+        <div class="check-row" onclick="tog(this)"><div class="cb-circle"><svg viewBox="0 0 12 12" fill="none"><polyline points="2,6 5,9 10,3" stroke="white" stroke-width="1.8"/></svg></div><div class="check-text">Make progress on a project</div><span class="tag tag-amber">progress</span></div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-label">Night routine</div>
+      <div class="card" id="night-card">
+        <div class="check-row" onclick="tog(this)"><div class="cb-circle"><svg viewBox="0 0 12 12" fill="none"><polyline points="2,6 5,9 10,3" stroke="white" stroke-width="1.8"/></svg></div><div class="check-text">Acupressure mat</div><span class="tag tag-teal">PM</span></div>
+        <div class="check-row" onclick="tog(this)"><div class="cb-circle"><svg viewBox="0 0 12 12" fill="none"><polyline points="2,6 5,9 10,3" stroke="white" stroke-width="1.8"/></svg></div><div class="check-text">Brush teeth</div><span class="tag tag-purple">PM</span></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- WEEKLY PAGE -->
+  <div class="page" id="page-weekly">
+
+    <div class="section">
+      <div class="section-label">Habit tracker</div>
+      <div class="card" style="padding: 0 0 8px;">
+        <table class="habit-table" id="habit-table">
+          <thead>
+            <tr>
+              <th style="text-align:left;padding-left:14px;width:38%"></th>
+              <th>M</th><th>T</th><th>W</th><th>T</th><th>F</th><th>S</th><th>S</th>
+            </tr>
+          </thead>
+          <tbody id="habit-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-label">Cleaning rotation</div>
+      <div class="card">
+        <div class="clean-grid" id="weekly-clean-grid"></div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-label">Weekly tasks</div>
+      <div class="card">
+        <div class="weekly-tasks-row" onclick="togW(this)"><div class="cb-circle"><svg viewBox="0 0 12 12" fill="none"><polyline points="2,6 5,9 10,3" stroke="white" stroke-width="1.8"/></svg></div><div class="check-text">Review finances</div><span class="tag tag-amber">finance</span></div>
+        <div class="weekly-tasks-row" onclick="togW(this)"><div class="cb-circle"><svg viewBox="0 0 12 12" fill="none"><polyline points="2,6 5,9 10,3" stroke="white" stroke-width="1.8"/></svg></div><div class="check-text">Review mail</div><span class="tag tag-gray">admin</span></div>
+        <div class="weekly-tasks-row" onclick="togW(this)"><div class="cb-circle"><svg viewBox="0 0 12 12" fill="none"><polyline points="2,6 5,9 10,3" stroke="white" stroke-width="1.8"/></svg></div><div class="check-text">Restart devices</div><span class="tag tag-gray">admin</span></div>
+        <div class="weekly-tasks-row" onclick="togW(this)"><div class="cb-circle"><svg viewBox="0 0 12 12" fill="none"><polyline points="2,6 5,9 10,3" stroke="white" stroke-width="1.8"/></svg></div><div class="check-text">Review taxes</div><span class="tag tag-amber">finance</span></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- MONTHLY PAGE -->
+  <div class="page" id="page-monthly">
+
+    <div class="section">
+      <div class="section-label" id="monthly-label">March 2026 — Q1</div>
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-val" style="color:var(--teal)">$—</div><div class="stat-lbl">Income logged</div></div>
+        <div class="stat-card"><div class="stat-val" style="color:var(--coral)">$—</div><div class="stat-lbl">Spent</div></div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-label">Project progress</div>
+      <div class="card" id="proj-card"></div>
+    </div>
+
+    <div class="section">
+      <div class="section-label">Monthly goals</div>
+      <div class="card">
+        <div class="check-row" onclick="tog(this)"><div class="cb-circle"><svg viewBox="0 0 12 12" fill="none"><polyline points="2,6 5,9 10,3" stroke="white" stroke-width="1.8"/></svg></div><div class="check-text">Complete a Datacamp module</div><span class="tag tag-amber">learning</span></div>
+        <div class="check-row" onclick="tog(this)"><div class="cb-circle"><svg viewBox="0 0 12 12" fill="none"><polyline points="2,6 5,9 10,3" stroke="white" stroke-width="1.8"/></svg></div><div class="check-text">Motorcycle milestone</div><span class="tag tag-coral">project</span></div>
+        <div class="check-row" onclick="tog(this)"><div class="cb-circle"><svg viewBox="0 0 12 12" fill="none"><polyline points="2,6 5,9 10,3" stroke="white" stroke-width="1.8"/></svg></div><div class="check-text">Read 4 books</div><span class="tag tag-pink">reading</span></div>
+        <div class="check-row" onclick="tog(this)"><div class="cb-circle"><svg viewBox="0 0 12 12" fill="none"><polyline points="2,6 5,9 10,3" stroke="white" stroke-width="1.8"/></svg></div><div class="check-text">Stay on budget</div><span class="tag tag-amber">finance</span></div>
+        <div class="check-row" onclick="tog(this)"><div class="cb-circle"><svg viewBox="0 0 12 12" fill="none"><polyline points="2,6 5,9 10,3" stroke="white" stroke-width="1.8"/></svg></div><div class="check-text">Workout every day</div><span class="tag tag-purple">fitness</span></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- GARAGE PAGE -->
+  <div class="page" id="page-garage">
+    <div class="section">
+      <div class="zone-banner">4 zones: workshop · motorcycles &amp; bikes · surfboard · camping storage · Move-in: July</div>
+      <div id="phases-container"></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- TAB BAR -->
+<div class="tabbar">
+  <div class="tab-btn active" onclick="switchTab('daily',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+    Daily
+  </div>
+  <div class="tab-btn" onclick="switchTab('weekly',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+    Weekly
+  </div>
+  <div class="tab-btn" onclick="switchTab('monthly',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+    Monthly
+  </div>
+  <div class="tab-btn" onclick="switchTab('garage',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    Garage
+  </div>
+</div>
+
+<!-- RESET MODAL -->
+<div class="modal-bg" id="reset-modal">
+  <div class="modal">
+    <h3>Reset daily view?</h3>
+    <p>This clears all of today's checkboxes so you can start fresh. Your weekly habits, garage progress, and project sliders are kept.</p>
+    <div class="modal-btns">
+      <button class="modal-btn btn-danger" onclick="doReset()">Yes, reset today</button>
+      <button class="modal-btn btn-cancel" onclick="closeReset()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const CLEAN_ITEMS = ['Room','Bath','Apt','Kitchen','Dust','Car','Screens'];
+const DAYS = ['M','T','W','T','F','S','S'];
+const HABITS = [
+  {name:'Brush teeth (AM)', cls:'on-t'},
+  {name:'Mouthwash', cls:'on-t'},
+  {name:'Floss', cls:'on-t'},
+  {name:'Skincare', cls:'on-t'},
+  {name:'Smoothie', cls:'on-a'},
+  {name:'Workout', cls:'on-p'},
+  {name:'Drink 1 Yeti', cls:'on-b'},
+  {name:'Guitar', cls:'on-c'},
+  {name:'Read 10 pages', cls:'on-pk'},
+  {name:'Clean 1 thing', cls:'on-g'},
+  {name:'Brush teeth (PM)', cls:'on-t'},
+];
+const PROJECTS = [
+  {name:'Datacamp', color:'#fbbf24', pct:30},
+  {name:'Motorcycle', color:'#fb923c', pct:20},
+  {name:'Note taker', color:'#a78bfa', pct:15},
+  {name:'Garage plan', color:'#34d399', pct:5},
+];
+const PHASES = [
+  {
+    title:'Phase 1 — Research & vision',
+    period:'Now → April',
+    color:'#a78bfa', chipBg:'rgba(167,139,250,0.15)', chipColor:'#a78bfa',
+    tasks:[
+      'Sketch a rough floor plan (zones: workbench, bikes, surfboard, camping)',
+      'Browse garage inspo (YouTube, Pinterest, Reddit r/garageporn)',
+      'List every tool and equipment you already own',
+      'Decide workbench size and ideal wall location',
+      'Research pegboard vs. slat wall for tool storage',
+      'Look into wall-mounted bike storage hooks',
+      'Find surfboard wall rack options',
+      'Design camping storage section — bins, shelves, labels',
+      'List all camping gear you currently own',
+    ]
+  },
+  {
+    title:'Phase 2 — Budget & sourcing',
+    period:'April → May',
+    color:'#fbbf24', chipBg:'rgba(251,191,36,0.15)', chipColor:'#fbbf24',
+    tasks:[
+      'Set a total budget for the build-out',
+      'Price out workbench (build vs. buy)',
+      'Price out shelving units',
+      'Price out pegboard + hooks',
+      'Find deals on Craigslist / Facebook Marketplace',
+      'Research overhead storage systems',
+      'Make a master shopping list with prices',
+      'Decide what to buy before vs. after move',
+    ]
+  },
+  {
+    title:'Phase 3 — Pre-purchase & prep',
+    period:'May → June',
+    color:'#fb923c', chipBg:'rgba(251,146,60,0.15)', chipColor:'#fb923c',
+    tasks:[
+      'Buy smaller items in advance (hooks, bins, labels)',
+      'Order any long-lead items (racks, custom shelving)',
+      'Audit camping gear — donate what you don\'t need',
+      'Organize camping gear into categories',
+      'Get measurements of the new garage',
+      'Finalize floor plan with real dimensions',
+      'Create a build-day checklist for move-in week',
+    ]
+  },
+  {
+    title:'Phase 4 — Build-out',
+    period:'July (move-in)',
+    color:'#34d399', chipBg:'rgba(52,211,153,0.15)', chipColor:'#34d399',
+    tasks:[
+      'Install pegboard / slat wall',
+      'Set up workbench',
+      'Install shelving units',
+      'Hang bike storage hooks',
+      'Mount surfboard rack',
+      'Set up camping section with bins and labels',
+      'Hang tools on pegboard',
+      'Final walkthrough — everything has a home',
+    ]
+  },
+];
+
+function getState(key, def) {
+  try { const v = localStorage.getItem(key); return v !== null ? JSON.parse(v) : def; } catch(e) { return def; }
+}
+function setState(key, val) {
+  try { localStorage.setItem(key, JSON.stringify(val)); } catch(e) {}
+}
+
+function tog(el) {
+  el.classList.toggle('done');
+  saveDailyState();
+}
+function togW(el) {
+  el.classList.toggle('done');
+  saveWeeklyState();
+}
+
+function switchTab(name, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  btn.classList.add('active');
+  document.getElementById('content').scrollTop = 0;
+}
+
+function openReset() { document.getElementById('reset-modal').classList.add('open'); }
+function closeReset() { document.getElementById('reset-modal').classList.remove('open'); }
+function doReset() {
+  closeReset();
+  document.querySelectorAll('#page-daily .check-row').forEach(r => r.classList.remove('done'));
+  document.querySelectorAll('#daily-clean-grid .clean-item').forEach(c => { if(!c.classList.contains('today')) c.classList.remove('done'); });
+  setState('daily', {});
+}
+
+function saveDailyState() {
+  const rows = [...document.querySelectorAll('#page-daily .check-row')];
+  setState('daily', rows.map(r => r.classList.contains('done')));
+}
+function saveWeeklyState() {
+  const rows = [...document.querySelectorAll('.weekly-tasks-row')];
+  setState('weekly_tasks', rows.map(r => r.classList.contains('done')));
+}
+
+function buildCleanGrids() {
+  const todayIdx = (new Date().getDay() + 6) % 7;
+  ['daily-clean-grid', 'weekly-clean-grid'].forEach(id => {
+    const g = document.getElementById(id);
+    CLEAN_ITEMS.forEach((item, i) => {
+      const el = document.createElement('div');
+      el.className = 'clean-item' + (i === todayIdx ? ' today' : '');
+      el.textContent = item;
+      el.onclick = () => { el.classList.toggle('done'); saveCleanState(); };
+      g.appendChild(el);
+    });
+  });
+}
+
+function saveCleanState() {
+  const items = [...document.querySelectorAll('#daily-clean-grid .clean-item')];
+  setState('clean', items.map(i => i.classList.contains('done')));
+}
+
+function buildHabits() {
+  const tbody = document.getElementById('habit-tbody');
+  const state = getState('habits', {});
+  HABITS.forEach((h, hi) => {
+    const tr = document.createElement('tr');
+    const td0 = document.createElement('td');
+    td0.className = 'habit-name-cell';
+    td0.textContent = h.name;
+    tr.appendChild(td0);
+    for (let d = 0; d < 7; d++) {
+      const td = document.createElement('td');
+      td.className = 'habit-dot-cell';
+      const dot = document.createElement('div');
+      dot.className = 'habit-dot';
+      const key = hi + '_' + d;
+      if (state[key]) dot.classList.add(h.cls);
+      dot.onclick = () => {
+        dot.classList.toggle(h.cls);
+        const s = getState('habits', {});
+        s[key] = dot.classList.contains(h.cls);
+        setState('habits', s);
+      };
+      td.appendChild(dot);
+      tr.appendChild(td);
+    }
+    tbody.appendChild(tr);
+  });
+}
+
+function buildProjects() {
+  const card = document.getElementById('proj-card');
+  const state = getState('projects', {});
+  PROJECTS.forEach((p, idx) => {
+    const pct = state[idx] !== undefined ? state[idx] : p.pct;
+    const row = document.createElement('div');
+    row.className = 'proj-row';
+    row.innerHTML = `<div class="proj-name">${p.name}</div>
+      <div class="bar-wrap"><div class="bar-fill" id="bf-${idx}" style="background:${p.color};width:${pct}%"></div></div>
+      <input type="range" min="0" max="100" value="${pct}" step="1" oninput="updProj(this,${idx})">
+      <div class="proj-pct" id="pp-${idx}">${pct}%</div>`;
+    card.appendChild(row);
+  });
+}
+function updProj(sl, idx) {
+  const v = parseInt(sl.value);
+  document.getElementById('bf-' + idx).style.width = v + '%';
+  document.getElementById('pp-' + idx).textContent = v + '%';
+  const s = getState('projects', {});
+  s[idx] = v;
+  setState('projects', s);
+}
+
+function buildPhases() {
+  const container = document.getElementById('phases-container');
+  const state = getState('garage', {});
+  PHASES.forEach((ph, pi) => {
+    const card = document.createElement('div');
+    card.className = 'phase-card';
+    if (pi === 0) card.classList.add('open');
+    card.innerHTML = `<div class="phase-header" onclick="togglePhase(this.parentElement)">
+      <div class="phase-dot" style="background:${ph.color}"></div>
+      <div class="phase-title">${ph.title}</div>
+      <div class="phase-period" style="background:${ph.chipBg};color:${ph.chipColor}">${ph.period}</div>
+      <div class="phase-chevron">›</div>
+    </div>
+    <div class="phase-tasks" id="phase-tasks-${pi}"></div>`;
+    const tasksDiv = card.querySelector(`#phase-tasks-${pi}`);
+    ph.tasks.forEach((t, ti) => {
+      const key = pi + '_' + ti;
+      const row = document.createElement('div');
+      row.className = 'phase-row' + (state[key] ? ' done' : '');
+      row.innerHTML = `<div class="cb-circle" style="border-color:rgba(255,255,255,0.15);flex-shrink:0;margin-top:1px">${state[key] ? `<svg viewBox="0 0 12 12" fill="none"><polyline points="2,6 5,9 10,3" stroke="${ph.color}" stroke-width="1.8"/></svg>` : ''}</div><div class="phase-text">${t}</div>`;
+      row.onclick = function() {
+        this.classList.toggle('done');
+        const cb = this.querySelector('.cb-circle');
+        const isDone = this.classList.contains('done');
+        cb.innerHTML = isDone ? `<svg viewBox="0 0 12 12" fill="none"><polyline points="2,6 5,9 10,3" stroke="${ph.color}" stroke-width="1.8"/></svg>` : '';
+        const s = getState('garage', {});
+        s[key] = isDone;
+        setState('garage', s);
+      };
+      tasksDiv.appendChild(row);
+    });
+    container.appendChild(card);
+  });
+}
+
+function togglePhase(card) {
+  card.classList.toggle('open');
+}
+
+function setDate() {
+  const now = new Date();
+  const opts = { weekday:'long', month:'long', day:'numeric' };
+  document.getElementById('topbar-date').textContent = now.toLocaleDateString('en-US', opts);
+  const monthOpts = { month:'long', year:'numeric' };
+  const q = Math.ceil((now.getMonth() + 1) / 3);
+  document.getElementById('monthly-label').textContent = now.toLocaleDateString('en-US', monthOpts) + ' — Q' + q;
+}
+
+function restoreDailyState() {
+  const state = getState('daily', null);
+  if (!Array.isArray(state)) return;
+  const rows = [...document.querySelectorAll('#page-daily .check-row')];
+  rows.forEach((r, i) => { if (state[i]) r.classList.add('done'); });
+}
+function restoreWeeklyState() {
+  const state = getState('weekly_tasks', null);
+  if (!Array.isArray(state)) return;
+  const rows = [...document.querySelectorAll('.weekly-tasks-row')];
+  rows.forEach((r, i) => { if (state[i]) r.classList.add('done'); });
+}
+function restoreCleanState() {
+  const state = getState('clean', null);
+  if (!Array.isArray(state)) return;
+  const items = [...document.querySelectorAll('#daily-clean-grid .clean-item')];
+  items.forEach((el, i) => { if (state[i]) el.classList.add('done'); });
+}
+
+function autoResetIfNewDay() {
+  const lastDay = getState('last_reset_day', null);
+  const today = new Date().toDateString();
+  if (lastDay !== today) {
+    setState('daily', {});
+    setState('clean', {});
+    setState('weekly_tasks', {});
+    setState('last_reset_day', today);
+  }
+}
+
+autoResetIfNewDay();
+setDate();
+buildCleanGrids();
+buildHabits();
+buildProjects();
+buildPhases();
+restoreDailyState();
+restoreWeeklyState();
+restoreCleanState();
+</script>
+</body>
+</html>
